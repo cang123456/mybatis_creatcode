@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件上传下载</title>
+    <!-- 引入 Axios 处理请求（CDN 方式） -->
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <!-- 可选：引入简单样式，让界面更友好 -->
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            padding: 50px;
+            font-family: Arial, sans-serif;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .upload-area {
+            border: 2px dashed #ccc;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        .upload-area:hover {
+            border-color: #409eff;
+        }
+        .upload-area i {
+            font-size: 48px;
+            color: #999;
+            margin-bottom: 10px;
+            display: block;
+        }
+        #fileInput {
+            display: none;
+        }
+        .btn {
+            padding: 8px 16px;
+            background: #409eff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .btn:hover {
+            background: #66b1ff;
+        }
+        .file-list {
+            border: 1px solid #eee;
+            border-radius: 4px;
+        }
+        .file-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .file-item:last-child {
+            border-bottom: none;
+        }
+        .download-btn {
+            padding: 4px 8px;
+            background: #67c23a;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .download-btn:hover {
+            background: #85ce61;
+        }
+        .message {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+            display: none;
+        }
+        .success {
+            background: #f0f9ff;
+            color: #67c23a;
+            display: block;
+        }
+        .error {
+            background: #fef0f0;
+            color: #f56c6c;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>文件上传下载</h2>
+
+    <!-- 上传区域 -->
+    <div class="upload-area" id="uploadArea">
+        <i>📤</i>
+        <p>点击或拖拽文件到此处上传</p>
+        <input type="file" id="fileInput" />
+        <button class="btn" onclick="document.getElementById('fileInput').click()">选择文件</button>
+    </div>
+
+    <!-- 提示信息 -->
+    <div class="message" id="message"></div>
+
+    <!-- 文件列表 -->
+    <h3 style="margin-top: 20px;">已上传文件</h3>
+    <div class="file-list" id="fileList">
+        <!-- 动态渲染文件列表 -->
+    </div>
+</div>
+
+<script>
+    // 后端接口基础地址（替换为你的后端地址）
+    const BASE_URL = 'http://localhost:8090';
+
+    // 存储已上传文件列表
+    let fileList = [];
+
+    // 页面加载完成后初始化
+    document.addEventListener('DOMContentLoaded', function() {
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+
+        // 点击上传区域触发文件选择
+        uploadArea.addEventListener('click', function(e) {
+            if (e.target !== fileInput) {
+                fileInput.click();
+            }
+        });
+
+        // 选择文件后触发上传
+        fileInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                uploadFile(file);
+            }
+        });
+
+        // 拖拽上传
+        uploadArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#409eff';
+        });
+
+        uploadArea.addEventListener('dragleave', function() {
+            uploadArea.style.borderColor = '#ccc';
+        });
+
+        uploadArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#ccc';
+            const file = e.dataTransfer.files[0];
+            if (file) {
+                uploadFile(file);
+            }
+        });
+    });
+
+    /**
+     * 上传文件
+     * @param {File} file 要上传的文件
+     */
+    function uploadFile(file) {
+        // 校验文件大小（可选，示例：限制100MB）
+        const maxSize = 100 * 1024 * 1024;
+        if (file.size > maxSize) {
+            showMessage('文件大小不能超过100MB！', 'error');
+            return;
+        }
+
+        // 创建FormData对象（必须用这个格式上传文件）
+        const formData = new FormData();
+        formData.append('file', file);
+
+        // 发送上传请求
+        axios.post(`${BASE_URL}/file/upload`, formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data'
+            }
+        })
+            .then(response => {
+                showMessage('文件上传成功！', 'success');
+                // 解析返回的文件名（根据后端返回格式调整）
+                const fileName = response.data.split('：')[1] || file.name;
+                // 添加到文件列表
+                fileList.push(fileName);
+                // 刷新文件列表展示
+                renderFileList();
+                // 清空文件选择框
+                document.getElementById('fileInput').value = '';
+            })
+            .catch(error => {
+                showMessage('文件上传失败：' + (error.message || '未知错误'), 'error');
+                console.error('上传失败：', error);
+            });
+    }
+
+    /**
+     * 下载文件
+     * @param {string} fileName 文件名
+     */
+    function downloadFile(fileName) {
+        try {
+            // 构造下载链接，触发浏览器下载
+            const downloadUrl = `${BASE_URL}/file/download/${encodeURIComponent(fileName)}`;
+            const link = document.createElement('a');
+            link.href = downloadUrl;
+            link.download = fileName; // 指定下载文件名
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showMessage('开始下载文件：' + fileName, 'success');
+        } catch (error) {
+            showMessage('文件下载失败！', 'error');
+            console.error('下载失败：', error);
+        }
+    }
+
+    /**
+     * 渲染文件列表
+     */
+    function renderFileList() {
+        const fileListEl = document.getElementById('fileList');
+        if (fileList.length === 0) {
+            fileListEl.innerHTML = '<div style="padding: 10px; text-align: center; color: #999;">暂无上传文件</div>';
+            return;
+        }
+
+        let html = '';
+        fileList.forEach(fileName => {
+            html += `
+                    <div class="file-item">
+                        <span>${fileName}</span>
+                        <button class="download-btn" onclick="downloadFile('${fileName}')">下载</button>
+                    </div>
+                `;
+        });
+        fileListEl.innerHTML = html;
+    }
+
+    /**
+     * 显示提示信息
+     * @param {string} text 提示文本
+     * @param {string} type 类型：success/error
+     */
+    function showMessage(text, type) {
+        const messageEl = document.getElementById('message');
+        messageEl.textContent = text;
+        messageEl.className = 'message ' + type;
+
+        // 3秒后自动隐藏
+        setTimeout(() => {
+            messageEl.className = 'message';
+        }, 3000);
+    }
+</script>
+</body>
+</html>
