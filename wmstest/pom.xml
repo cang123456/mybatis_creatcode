@@ -51,9 +51,10 @@
             <version>2.3.31</version>
             <scope>runtime</scope>
         </dependency>
+        <!-- 核心web依赖必须有 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-webmvc</artifactId>
+            <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
         <dependency>

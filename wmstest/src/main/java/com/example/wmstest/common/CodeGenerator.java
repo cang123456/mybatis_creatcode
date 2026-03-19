@@ -14,11 +14,11 @@ public class CodeGenerator {
         FastAutoGenerator.create("jdbc:mysql://localhost:3306/wms", "root", "123456")
                 .globalConfig(builder -> {
                     builder.author("buyaola") // 设置作者
-                            .outputDir(System.getProperty("user.dir") + "/wmstest/src/main/java") // 输出目录*********
+                            .outputDir(System.getProperty("user.dir") + "/wmstest/src/main/java") // 1********输出目录*
                             .disableOpenDir();
                 })
                 .packageConfig(builder -> {
-                    builder.parent("com.example.wmstest") // 设置父包名***********
+                    builder.parent("com.example.wmstest") // 2***********设置父包名
                             .entity("entity") // 设置实体类包名
                             .mapper("mapper") // 设置 Mapper 接口包名
                             .service("service") // 设置 Service 接口包名
@@ -27,7 +27,7 @@ public class CodeGenerator {
 //                            .xml("mappers"); // 设置 Mapper XML 文件包名
                 })
                 .strategyConfig(builder -> {
-                    builder.addInclude("user", "menu") // 设置需要生成的表名
+                    builder.addInclude("menu") // 设置需要生成的表名
                             .entityBuilder()
                             .enableLombok() // 启用 Lombok
                             .enableTableFieldAnnotation() // 启用字段注解
